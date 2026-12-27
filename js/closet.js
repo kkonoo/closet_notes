@@ -79,8 +79,15 @@ function showPhoto() {
   if (d) { const img = h('img'); img.src = d; img.alt = '옷 사진'; box.append(img); } else box.append(h('span', 'hint', '사진 없음'));
   $('photoDrop').hidden = !d;
 }
+// 액세서리는 빨지 않으니 혼용률·세탁법 칸과 관리법 안내를 숨김 (저장할 때 그 값도 비움)
+const noWash = () => itemForm.cat.value === '액세서리';
+function showFields() {
+  itemForm.blend.closest('label').hidden = itemForm.wash.closest('label').hidden = noWash();
+  showCare();
+}
+itemForm.cat.onchange = showFields;
 function showCare() {
-  const c = careOf(itemForm.material.value);
+  const c = noWash() ? null : careOf(itemForm.material.value);
   $('careBox').hidden = !c;
   if (c) $('careBox').replaceChildren(h('b', null, `${c.name} 관리법`), h('dl', 'care-dl', careRows(c).map(([k, v]) => [h('dt', null, k), h('dd', null, v)])));
 }
@@ -103,7 +110,7 @@ function editItem(it) {
   for (const r of itemForm.querySelectorAll('[name=color]')) r.checked = r.value === (v.color || '');
   for (const c of itemForm.querySelectorAll('[name=season]')) c.checked = (v.seasons || []).includes(c.value);
   showPhoto();
-  showCare();
+  showFields();
   openDlg($('itemDlg'));
 }
 $('photoBox').onclick = $('photoPick').onclick = () => $('photoFile').click();
@@ -115,7 +122,7 @@ $('photoFile').onchange = async () => {
 };
 $('photoDrop').onclick = () => { draftPhoto = ''; showPhoto(); };
 // 소재를 고르면 세탁법이 비어 있을 때만 그 소재의 기본 세탁법을 넣음
-itemForm.material.onchange = () => { const c = careOf(itemForm.material.value); if (c && !itemForm.wash.value) itemForm.wash.value = c.wash; showCare(); };
+itemForm.material.onchange = () => { const c = careOf(itemForm.material.value); if (c && !itemForm.wash.value && !noWash()) itemForm.wash.value = c.wash; showCare(); };
 
 // 케어라벨 사진으로 소재·혼용률·세탁법 채우기 (care.js readLabel). 라벨 사진은 저장하지 않음
 $('labelFill').onclick = () => {
@@ -132,8 +139,8 @@ $('labelFile').onchange = async () => {
   try {
     const out = await readLabel(await shrink(f, 1600, 0.85)), got = [];
     if (out.material) { itemForm.material.value = out.material; got.push('소재'); }
-    if (out.blend) { itemForm.blend.value = out.blend; got.push('혼용률'); }
-    if (out.wash) { itemForm.wash.value = out.wash; got.push('세탁법'); }
+    if (out.blend && !noWash()) { itemForm.blend.value = out.blend; got.push('혼용률'); }
+    if (out.wash && !noWash()) { itemForm.wash.value = out.wash; got.push('세탁법'); }
     if (out.note && !itemForm.memo.value.includes(out.note)) { itemForm.memo.value = [itemForm.memo.value.trim(), out.note].filter(Boolean).join('\n'); got.push('메모'); }
     showCare();
     st.textContent = got.length ? `${got.join('·')}을(를) 채웠어요. 맞는지 확인해요.` : '라벨에서 읽은 내용이 없어요. 더 가까이 찍어 보세요.';
@@ -149,7 +156,7 @@ $('itemDlg').addEventListener('close', () => {
   const f = itemForm, it = editing || { id: uid(), type: 'item', createdAt: Date.now() };
   Object.assign(it, {
     cat: f.cat.value, name: f.name.value.trim(), color: f.querySelector('[name=color]:checked')?.value || '',
-    material: f.material.value, blend: f.blend.value.trim(), wash: f.wash.value, bought: f.bought.value,
+    material: f.material.value, blend: noWash() ? '' : f.blend.value.trim(), wash: noWash() ? '' : f.wash.value, bought: f.bought.value,
     place: f.place.value.trim(), seasons: [...f.querySelectorAll('[name=season]:checked')].map(c => c.value), memo: f.memo.value.trim(),
   });
   if (draftPhoto != null) { dropPhoto(it.photo); it.photo = draftPhoto ? putPhoto(draftPhoto) : null; }
