@@ -1,0 +1,12 @@
+rules_version = '2';
+// 옷장노트는 캘린더x플래너·살림노트와 같은 Firebase 프로젝트(calendar-planner-9b77e)를 써요.
+// 그 프로젝트의 규칙(calendar_planner/firestore.rules)에 이미 아래 줄이 있어서 따로 붙여 넣을 것은 없어요.
+// users/{uid}/closet/{id}        옷·코디 한 건 = 문서 하나
+// users/{uid}/closetPhotos/{id}  줄인 사진 한 장 = 문서 하나
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

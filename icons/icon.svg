@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 앱 아이콘 원본: 둥근 타일(모서리 114) 위 흰 심볼(옷걸이), 가운데 288px 안. PNG는 tools/make-icons.py로 그려요 -->
+  <rect width="512" height="512" rx="114" fill="#4A8DB8"/>
+  <path d="M222 170 a34 34 0 1 1 34 34 V236" fill="none" stroke="#FFFFFF" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M256 236 L388 330 a14 14 0 0 1 -8 26 H132 a14 14 0 0 1 -8 -26 Z" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
