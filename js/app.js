@@ -1,7 +1,7 @@
 'use strict';
 // 옷장노트 — 가진 옷을 사진과 함께 적어 두고(옷), 자리마다 골라 맞춰 보고(코디), 소재별 관리법을 봄(관리법).
 // db.recs = 한 건씩 { id, type, updatedAt, deleted? … } — sync.js가 한 건씩 올리고 받음 (늦게 고친 쪽이 남음)
-//   type 'item'   옷: { cat 구분, name, color, material 소재, blend 혼용률, wash 세탁법, bought 'YYYY-MM', place 보관 위치, seasons [], memo, photo 사진 id }
+//   type 'item'   옷: { cat 구분, sub 세부 구분, name, color, material 소재, blend 혼용률, wash 세탁법, bought 'YYYY-MM', place 보관 위치, seasons [], memo, photo 사진 id }
 //   type 'outfit' 코디: { name, slots: { 구분: 옷 id } }
 // 사진은 db 밖에 따로: 기기에선 IndexedDB 'photos' 칸(id → 줄인 JPEG dataURL), 화면에선 photos(Map). 사진을 바꾸면 새 id (고치지 않음)
 // 같은 주소(kkonoo.github.io)의 다른 앱과 저장소를 같이 쓰므로 이름은 closet-notes* 로만
@@ -22,6 +22,16 @@ const VERSION = 1;
 // 구분 = 코디의 자리. 순서 = 화면 순서
 const CATS = ['아우터', '상의', '하의', '원피스', '신발', '가방', '액세서리', '기타'];
 const SLOTS = CATS.filter(c => c !== '기타');
+// 세부 구분: 구분마다 고를 수 있는 것 (안 골라도 됨)
+const SUBS = {
+  아우터: ['코트', '자켓', '패딩', '점퍼', '가디건', '조끼'],
+  상의: ['티셔츠', '셔츠', '블라우스', '니트', '맨투맨', '후드'],
+  하의: ['청바지', '바지', '반바지', '스커트', '레깅스'],
+  원피스: ['원피스', '투피스', '점프수트'],
+  신발: ['운동화', '구두', '부츠', '샌들', '슬리퍼'],
+  가방: ['백팩', '토트백', '크로스백', '숄더백', '클러치'],
+  액세서리: ['모자', '목도리', '장갑', '벨트', '양말', '주얼리', '시계', '안경'],
+};
 const SEASONS = ['봄', '여름', '가을', '겨울'];
 const WASHES = ['세탁기 (일반)', '세탁기 (울 코스·세탁망)', '손세탁', '드라이클리닝', '물세탁 안 됨'];
 const COLORS = [['검정', '#222222'], ['흰색', '#FFFFFF'], ['회색', '#9AA0A6'], ['네이비', '#26365F'], ['파랑', '#3B78D8'], ['하늘', '#9CC7EC'],
@@ -94,7 +104,7 @@ async function shrink(file, max = 900, q = 0.8) {
 const live = type => db.recs.filter(r => r.type === type && !r.deleted);
 const items = () => live('item');
 const itemById = id => db.recs.find(r => r.id === id && r.type === 'item' && !r.deleted);
-const itemName = it => it.name || [it.color, it.cat].filter(Boolean).join(' ');
+const itemName = it => it.name || [it.color, it.sub || it.cat].filter(Boolean).join(' ');
 
 // ---------- 화면 ----------
 const TABS = ['items', 'outfits', 'care'];

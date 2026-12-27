@@ -1,12 +1,12 @@
 'use strict';
-// ---------- 옷 탭: 구분 칩·검색·보관 위치로 거르는 목록 + 옷 추가·고치기 창 ----------
-let catFilter = '', placeFilter = '', query = '';
+// ---------- 옷 탭: 구분·세부 구분 칩·검색·보관 위치로 거르는 목록 + 옷 추가·고치기 창 ----------
+let catFilter = '', subFilter = '', placeFilter = '', query = '';
 
 // 사진 칸: 사진이 있으면 사진, 없으면 색 점과 구분 이름
 function thumb(it, cls = 'thumb') {
   const box = h('div', cls), d = it?.photo && photos.get(it.photo);
   if (d) { const img = h('img'); img.src = d; img.alt = ''; img.loading = 'lazy'; box.append(img); }
-  else if (it) box.append(h('span', 'thumb-empty', swatchDot(it.color), it.cat));
+  else if (it) box.append(h('span', 'thumb-empty', swatchDot(it.color), it.sub || it.cat));
   return box;
 }
 function swatchDot(color) {
@@ -17,23 +17,32 @@ function swatchDot(color) {
 }
 
 function renderItems() {
-  const all = items(), q = query.trim().toLowerCase();
-  const places = [...new Set(all.map(it => it.place).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
+  const all = items(), q = query.trim().toLowerCase(), places = allPlaces();
   if (placeFilter && !places.includes(placeFilter)) placeFilter = '';
   $('placeFilter').replaceChildren(...[['', '모든 위치'], ...places.map(p => [p, p])].map(([v, l]) => { const o = h('option', null, l); o.value = v; o.selected = v === placeFilter; return o; }));
   $('placeFilter').hidden = !places.length;
-  $('placeList').replaceChildren(...places.map(p => { const o = h('option'); o.value = p; return o; }));
 
   const inPlace = all.filter(it => !placeFilter || it.place === placeFilter);
   $('catChips').replaceChildren(...[['', '전체', inPlace.length], ...CATS.map(c => [c, c, inPlace.filter(it => it.cat === c).length]).filter(x => x[2])].map(([v, l, n]) => {
     const b = h('button', 'chip-btn' + (v === catFilter ? ' on' : ''), l, h('span', 'num', n));
     b.type = 'button';
-    b.onclick = () => { catFilter = v; renderItems(); };
+    b.onclick = () => { catFilter = v; subFilter = ''; renderItems(); };
     return b;
   }));
-  const list = inPlace
-    .filter(it => !catFilter || it.cat === catFilter)
-    .filter(it => !q || [itemName(it), it.color, it.material, it.blend, it.place, it.memo].some(s => (s || '').toLowerCase().includes(q)))
+  // 구분을 고르면 그 안의 세부 구분 칩 (적어 둔 것이 있을 때만)
+  const inCat = inPlace.filter(it => !catFilter || it.cat === catFilter);
+  const subs = (SUBS[catFilter] || []).map(s => [s, s, inCat.filter(it => it.sub === s).length]).filter(x => x[2]);
+  if (!subs.some(x => x[0] === subFilter)) subFilter = '';
+  $('subChips').hidden = !subs.length;
+  $('subChips').replaceChildren(...(subs.length ? [['', '전체', inCat.length], ...subs] : []).map(([v, l, n]) => {
+    const b = h('button', 'chip-btn' + (v === subFilter ? ' on' : ''), l, h('span', 'num', n));
+    b.type = 'button';
+    b.onclick = () => { subFilter = v; renderItems(); };
+    return b;
+  }));
+  const list = inCat
+    .filter(it => !subFilter || it.sub === subFilter)
+    .filter(it => !q || [itemName(it), it.cat, it.sub, it.color, it.material, it.blend, it.place, it.memo].some(s => (s || '').toLowerCase().includes(q)))
     .sort((a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat) || (b.createdAt || 0) - (a.createdAt || 0));
   if (!all.length) {
     const img = h('img'); img.src = 'icons/icon.svg'; img.alt = '';
@@ -42,6 +51,7 @@ function renderItems() {
   }
   $('itemGrid').replaceChildren(...(list.length ? list.map(itemCard) : [h('p', 'hint', '맞는 옷이 없어요.')]));
 }
+const allPlaces = () => [...new Set(items().map(it => it.place).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
 function itemCard(it) {
   const b = h('button', 'card', thumb(it),
     h('span', 'card-name', swatchDot(it.color), itemName(it)),
@@ -85,7 +95,24 @@ function showFields() {
   itemForm.blend.closest('label').hidden = itemForm.wash.closest('label').hidden = noWash();
   showCare();
 }
-itemForm.cat.onchange = showFields;
+// 세부 구분 목록은 구분에 따라 바뀜. 세부 구분이 없는 구분(기타)이면 칸을 숨김
+function showSubs(cur = '') {
+  const subs = SUBS[itemForm.cat.value] || [];
+  fill(itemForm.sub, [['', '없음'], ...subs.map(s => [s, s])]);
+  itemForm.sub.value = subs.includes(cur) ? cur : '';
+  itemForm.sub.closest('label').hidden = !subs.length;
+}
+itemForm.cat.onchange = () => { showSubs(); showFields(); };
+// 보관 위치: 적어 둔 위치를 칩으로 보여 주고 누르면 그 위치로 (새 위치는 칸에 직접 적음)
+function showPlaces() {
+  $('placePick').replaceChildren(...allPlaces().map(p => {
+    const b = h('button', 'chip-btn' + (p === itemForm.place.value.trim() ? ' on' : ''), p);
+    b.type = 'button';
+    b.onclick = () => { itemForm.place.value = p; showPlaces(); };
+    return b;
+  }));
+}
+itemForm.place.oninput = showPlaces;
 function showCare() {
   const c = noWash() ? null : careOf(itemForm.material.value);
   $('careBox').hidden = !c;
@@ -100,6 +127,7 @@ function editItem(it) {
   itemForm.reset();
   const v = it || { cat: catFilter || '상의', place: placeFilter };
   itemForm.cat.value = v.cat;
+  showSubs(v.sub || (it ? '' : subFilter));
   itemForm.name.value = v.name || '';
   itemForm.material.value = v.material || '';
   itemForm.blend.value = v.blend || '';
@@ -111,6 +139,7 @@ function editItem(it) {
   for (const c of itemForm.querySelectorAll('[name=season]')) c.checked = (v.seasons || []).includes(c.value);
   showPhoto();
   showFields();
+  showPlaces();
   openDlg($('itemDlg'));
 }
 $('photoBox').onclick = $('photoPick').onclick = () => $('photoFile').click();
@@ -155,7 +184,7 @@ $('itemDlg').addEventListener('close', () => {
   if ($('itemDlg').returnValue !== 'ok') return;
   const f = itemForm, it = editing || { id: uid(), type: 'item', createdAt: Date.now() };
   Object.assign(it, {
-    cat: f.cat.value, name: f.name.value.trim(), color: f.querySelector('[name=color]:checked')?.value || '',
+    cat: f.cat.value, sub: f.sub.value, name: f.name.value.trim(), color: f.querySelector('[name=color]:checked')?.value || '',
     material: f.material.value, blend: noWash() ? '' : f.blend.value.trim(), wash: noWash() ? '' : f.wash.value, bought: f.bought.value,
     place: f.place.value.trim(), seasons: [...f.querySelectorAll('[name=season]:checked')].map(c => c.value), memo: f.memo.value.trim(),
   });

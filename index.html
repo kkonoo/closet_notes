@@ -45,6 +45,7 @@
       <button class="btn primary" id="addItemBtn">+ 옷 추가</button>
     </div>
     <div class="chips" id="catChips"></div>
+    <div class="chips" id="subChips" hidden></div>
     <div class="grid" id="itemGrid"></div>
   </section>
 
@@ -90,14 +91,14 @@
     </div>
     <div class="fields">
       <label>구분<select name="cat" required></select></label>
-      <label>이름<input name="name" placeholder="비우면 색 + 구분" autocomplete="off"></label>
+      <label>세부 구분<select name="sub"></select></label>
+      <label class="wide">이름<input name="name" placeholder="비우면 색 + 구분" autocomplete="off"></label>
       <div class="field wide"><span>색</span><div class="swatches" id="colorPick"></div></div>
       <label>소재<select name="material"></select></label>
       <label>혼용률<input name="blend" placeholder="면 80% 폴리 20%" autocomplete="off"></label>
       <label>세탁법<select name="wash"></select></label>
       <label>구매 시기<input name="bought" type="month"></label>
-      <label class="wide">보관 위치<input name="place" list="placeList" placeholder="대구 옷장, 대전 서랍" autocomplete="off"></label>
-      <datalist id="placeList"></datalist>
+      <div class="field wide"><span>보관 위치</span><input name="place" placeholder="대구 옷장, 대전 서랍" autocomplete="off" aria-label="보관 위치"><div class="chips" id="placePick"></div></div>
       <div class="field wide"><span>계절</span><div class="checks" id="seasonPick"></div></div>
       <label class="wide">메모<textarea name="memo" rows="2"></textarea></label>
     </div>

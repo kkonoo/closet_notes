@@ -234,7 +234,7 @@ textarea { resize: vertical; }
 .photo-tools { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .fields label, .fields .field { display: flex; flex-direction: column; gap: 4px; font-size: calc(12px * var(--fs)); color: var(--muted); min-width: 0; }
-.fields label > *, .fields .field > div { font-size: calc(14px * var(--fs)); color: var(--text); }
+.fields label > *, .fields .field > div, .fields .field > input { font-size: calc(14px * var(--fs)); color: var(--text); }
 .fields .wide { grid-column: 1 / -1; }
 .swatches, .checks { display: flex; flex-wrap: wrap; gap: 6px; }
 .swatch-wrap, .check-chip { position: relative; cursor: pointer; }
